@@ -10,7 +10,7 @@ Flags (checked inside the run every `monitor_every` steps):
                   encounter, so the outcome is numerical, not physical                (stops run)
 """
 import numpy as np
-from engine import NBodySystem, G
+from integrators import NBodySystem, G
 from solar_system import build_system, passage_duration, state_to_elements
 
 
@@ -32,7 +32,7 @@ class StabilityMonitor:
         for i in self.planets:
             self.a0[i] = state_to_elements(rel_r[i], rel_v[i], G * (self.m[self.sun] + self.m[i]))["a"]
 
-        self.E0 = system.total_energy()
+        self.E0 = system.energy()
         self.max_dE = 0.0
         self.min_dist = {i: np.inf for i in self.planets}     # closest Nibiru approach per planet
         self.min_dist_t = {i: np.nan for i in self.planets}
@@ -53,7 +53,7 @@ class StabilityMonitor:
         d_sun = np.linalg.norm(rel, axis=1)
 
         # Energy guard
-        dE = abs((system.total_energy() - self.E0) / self.E0)
+        dE = abs((system.energy() - self.E0) / self.E0)
         self.max_dE = max(self.max_dE, dE)
         if dE > self.E_tol:
             self._event(t, "unresolved", None, f"|dE/E0| = {dE:.1e}")
@@ -140,8 +140,28 @@ def run_scenario(nibiru, dt=0.001, extra_years=300.0, record_every=50,
     years = (passage_duration(nibiru) if nibiru else 0.0) + extra_years
     steps = int(round(years / dt))
     mon = StabilityMonitor(system, names, nibiru_index=(len(names) - 1 if nibiru else None), **monitor_kw)
-    out = system.run(dt, steps, method=NBodySystem.step_yoshida4, record_every=record_every,
-                     monitor=mon, monitor_every=monitor_every, verbose=verbose)
+
+    #record initial state and conserved quantities at t = 0
+    t_list, r_list, v_list = [0.0], [system.r.copy()], [system.v.copy()]
+    E_list, L_list = [system.energy()], [system.get_L()]
+
+    #step manually instead of calling integrate() so it can stop early on collisions
+    for step in range(1, steps +1):
+      system.yoshida4(dt)
+      t = step*dt
+      if step % record_every == 0:
+        t_list.append(t)
+        r_list.append(system.r.copy())
+        v_list.append(system.v.copy())
+        E_list.append(system.energy())
+        L_list.append(system.get_L())
+      #check stability and exit early if the system becomes unstable
+      if step % monitor_every == 0 and mon(system, t):
+        break
+    
+      out = {"t": np.array(t_list), "r": np.array(r_list), "v": np.array(v_list),
+             "E": np.array(E_list), "L": np.array(L_list)}
+    
     res = mon.summary(system)
     res.update(years=years, t_end=out["t"][-1], nibiru=nibiru)
     if keep_history:
