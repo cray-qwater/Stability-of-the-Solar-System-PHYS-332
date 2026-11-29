@@ -4,7 +4,7 @@
 
 import numpy as np
 from paths import DATA
-from engine import NBodySystem, G
+from integrators import NBodySystem, G
 
 NAMES = ["Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]
 MASSES = [1.0,        # sun
