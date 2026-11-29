@@ -1,4 +1,4 @@
-from engine import NBodySystem as nbs
+from integrators import NBodySystem as nbs
 from solar_system import build_system
 import numpy as np
 from paths import FIGURES
@@ -20,7 +20,8 @@ n_steps = int(years / dt)
 t_start = time.perf_counter()
 
 # Main simulation run
-out = sys_9.run(dt, n_steps, method=nbs.step_yoshida4, record_every=37)   # 37 so samples don't repeat at the same spots each orbit
+t, r, v, E, L = sys_9.integrate(t_max=years, dt=dt, method="yoshida4", log_interval=37)   # 37 so samples don't repeat at the same spots each orbit
+out = {"t": t, "r": r, "v": v, "E": E, "L": L}
 
 # Simulation timing
 wall_time = time.perf_counter() - t_start
