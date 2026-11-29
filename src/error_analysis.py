@@ -2,7 +2,7 @@
 import numpy as np
 from paths import FIGURES
 import matplotlib.pyplot as plt
-from engine import NBodySystem as nbs
+from integrators import NBodySystem as nbs
 from solar_system import build_system, NAMES as names
 
 # Always build a fresh system:
@@ -19,8 +19,8 @@ def run_quiet(dt, years, method=nbs.step_yoshida4, sample_dt=0.04):
     """
     every = int(round(sample_dt / dt))
     assert abs(every * dt - sample_dt) < 1e-12, "sample_dt must be a multiple of dt"
-    steps = int(round(years / dt))
-    return make_system().run(dt, steps, method=method, record_every=every, verbose=False)
+    t, r, v, E, L = make_system().integrate(t_max=years, dt=dt, method=method, log_interval=every)
+    return {"t": t, "r": r, "v": v, "E": E, "L": L}
 
 # Max Energy Error of
 def max_energy_error(out):
@@ -33,7 +33,7 @@ years = 20                                       # short on purpose: 4 dts x 2 m
 
 
 fig, ax = plt.subplots(figsize=(7, 5), layout="constrained")
-for label, method, p in [("Leapfrog", nbs.leapfrog, 2), ("Yoshida 4", nbs.step_yoshida4, 4)]:
+for label, method, p in [("Leapfrog", "leapfrog", 2), ("Yoshida 4", "yoshida", 4)]:
     errs = np.array([max_energy_error(run_quiet(dt, years, method)) for dt in dts])
     slope = np.polyfit(np.log(dts), np.log(errs), 1)[0]
     print(f"{label:10s} measured order ≈ {slope:.2f} (expected {p})")
