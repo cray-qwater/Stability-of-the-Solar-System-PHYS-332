@@ -1,4 +1,5 @@
 """
+Fully AI Generated
 3D animation of a recorded run (default: data/nibiru_myth_run.npz written by nibiru_sweep.py).
 
 Two 3D panels: inner solar system (heliocentric, +-4 AU) and the wide view (+-65 AU) showing
